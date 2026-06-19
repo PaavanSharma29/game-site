@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Collection</title>
+
+<style>
+    :root{
+        --bg:#f5f7fb;
+        --panel:#ffffff;
+        --text:#1f2937;
+        --muted:#667085;
+        --accent:#1668e3;
+        --accent-dark:#0f4fb1;
+        --border:#d9e2ef;
+        --shadow:0 12px 30px rgba(15, 23, 42, 0.10);
+    }
+
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:Arial, sans-serif;
+    }
+
+    body{
+        min-height:100vh;
+        background:var(--bg);
+        color:var(--text);
+    }
+
+    .site-shell{
+        width:min(1180px, 100%);
+        margin:0 auto;
+        padding:24px;
+    }
+
+    .site-header{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:16px;
+        margin-bottom:24px;
+    }
+
+    h1{
+        font-size:clamp(1.8rem, 3vw, 2.6rem);
+        line-height:1.1;
+        color:#111827;
+    }
+
+    .home-button,
+    .back-button,
+    .buy-button{
+        border:0;
+        border-radius:8px;
+        background:var(--accent);
+        color:#fff;
+        cursor:pointer;
+        font-weight:700;
+        min-height:44px;
+        padding:0 16px;
+        transition:background 0.2s ease, transform 0.2s ease;
+    }
+
+    .home-button:hover,
+    .back-button:hover,
+    .buy-button:hover{
+        background:var(--accent-dark);
+        transform:translateY(-1px);
+    }
+
+    .buy-button{
+        background:#13a061;
+    }
+
+    .buy-button:hover{
+        background:#0b7f4b;
+    }
+
+    .home-button[hidden]{
+        display:none;
+    }
+
+    .games-container{
+        display:grid;
+        grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+        gap:16px;
+    }
+
+    .game-card{
+        display:flex;
+        flex-direction:column;
+        justify-content:space-between;
+        gap:16px;
+        min-height:96px;
+        border:1px solid var(--border);
+        border-radius:8px;
+        background:var(--panel);
+        color:var(--text);
+        padding:18px;
+        text-align:left;
+        box-shadow:0 2px 10px rgba(15, 23, 42, 0.06);
+        cursor:pointer;
+        transition:background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .game-card:hover,
+    .game-card:focus-visible{
+        background:var(--accent);
+        border-color:var(--accent);
+        color:#fff;
+        outline:0;
+        transform:translateY(-4px);
+    }
+
+    .game-card span{
+        display:block;
+        font-size:1rem;
+        font-weight:700;
+        line-height:1.35;
+    }
+
+    .card-buy-button{
+        align-self:flex-start;
+        border:0;
+        border-radius:8px;
+        background:#13a061;
+        color:#fff;
+        cursor:pointer;
+        font-size:0.9rem;
+        font-weight:700;
+        min-height:38px;
+        padding:0 12px;
+        transition:background 0.2s ease, transform 0.2s ease;
+    }
+
+    .card-buy-button:hover,
+    .card-buy-button:focus-visible{
+        background:#0b7f4b;
+        outline:0;
+        transform:translateY(-1px);
+    }
+
+    .game-toolbar{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:16px;
+        margin-bottom:14px;
+    }
+
+    .game-actions{
+        display:flex;
+        align-items:center;
+        gap:10px;
+    }
+
+    .game-title{
+        font-size:clamp(1.3rem, 2vw, 1.9rem);
+        line-height:1.2;
+    }
+
+    .game-frame-wrap{
+        position:relative;
+        width:min(100%, var(--game-width, 1280px));
+        max-width:var(--game-width, 1280px);
+        margin:0 auto;
+        aspect-ratio:var(--game-aspect-ratio, 16 / 9);
+        overflow:hidden;
+        border:1px solid var(--border);
+        border-radius:8px;
+        background:var(--panel);
+        box-shadow:var(--shadow);
+    }
+
+    .game-frame{
+        position:absolute;
+        inset:0;
+        display:block;
+        width:100%;
+        height:100%;
+        border:0;
+        background:var(--panel);
+        object-fit:contain;
+    }
+
+    .game-frame.is-hidden{
+        visibility:hidden;
+    }
+
+    .game-loading,
+    .game-fallback{
+        position:absolute;
+        inset:0;
+        display:none;
+        align-items:center;
+        justify-content:center;
+        background:var(--panel);
+        color:var(--text);
+        padding:24px;
+        text-align:center;
+        z-index:2;
+    }
+
+    .game-loading.is-active,
+    .game-fallback.is-active{
+        display:flex;
+    }
+
+    .loading-content,
+    .fallback-content{
+        width:min(460px, 100%);
+    }
+
+    .loading-spinner{
+        width:44px;
+        height:44px;
+        margin:0 auto 16px;
+        border:4px solid #d9e2ef;
+        border-top-color:var(--accent);
+        border-radius:50%;
+        animation:spin 0.8s linear infinite;
+    }
+
+    .loading-title,
+    .fallback-title{
+        margin-bottom:8px;
+        font-size:1.2rem;
+        font-weight:700;
+        line-height:1.3;
+    }
+
+    .loading-text,
+    .fallback-text{
+        color:var(--muted);
+        line-height:1.5;
+    }
+
+    .fallback-thumbnail{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        width:100%;
+        min-height:170px;
+        margin-bottom:18px;
+        border:1px solid var(--border);
+        border-radius:8px;
+        background:linear-gradient(135deg, #eef4ff 0%, #ffffff 52%, #eaf7f0 100%);
+        color:#111827;
+        font-size:clamp(1.4rem, 4vw, 2.4rem);
+        font-weight:800;
+        line-height:1.1;
+        padding:20px;
+    }
+
+    .play-game-button{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-height:44px;
+        margin-top:18px;
+        border:0;
+        border-radius:8px;
+        background:var(--accent);
+        color:#fff;
+        cursor:pointer;
+        font-weight:700;
+        padding:0 18px;
+        text-decoration:none;
+        transition:background 0.2s ease, transform 0.2s ease;
+    }
+
+    .play-game-button:hover,
+    .play-game-button:focus-visible{
+        background:var(--accent-dark);
+        outline:0;
+        transform:translateY(-1px);
+    }
+
+    .fallback-actions{
+        display:flex;
+        flex-wrap:wrap;
+        justify-content:center;
+        gap:10px;
+        margin-top:18px;
+    }
+
+    .retry-game-button{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-height:44px;
+        border:1px solid var(--border);
+        border-radius:8px;
+        background:#fff;
+        color:var(--text);
+        cursor:pointer;
+        font-weight:700;
+        padding:0 18px;
+        transition:background 0.2s ease, transform 0.2s ease;
+    }
+
+    .retry-game-button:hover,
+    .retry-game-button:focus-visible{
+        background:#f1f5f9;
+        outline:0;
+        transform:translateY(-1px);
+    }
+
+    .game-diagnostics{
+        width:100%;
+        max-width:1120px;
+        margin:10px auto 0;
+        border:1px solid var(--border);
+        border-radius:8px;
+        background:#fff;
+        color:var(--muted);
+        font-size:0.85rem;
+        line-height:1.45;
+        overflow:hidden;
+    }
+
+    .game-diagnostics summary{
+        cursor:pointer;
+        font-weight:700;
+        padding:10px 12px;
+    }
+
+    .diagnostics-grid{
+        display:grid;
+        gap:6px;
+        padding:0 12px 12px;
+        word-break:break-word;
+    }
+
+    .diagnostics-grid strong{
+        color:var(--text);
+    }
+
+    @keyframes spin{
+        to{
+            transform:rotate(360deg);
+        }
+    }
+
+    .embed-note{
+        width:100%;
+        max-width:1120px;
+        margin-top:12px;
+        margin-right:auto;
+        margin-left:auto;
+        color:var(--muted);
+        font-size:0.95rem;
+        line-height:1.5;
+    }
+
+    .embed-note.is-error{
+        border:1px solid #f5c2c7;
+        border-radius:8px;
+        background:#fff4f4;
+        color:#8a1f2d;
+        padding:12px;
+    }
+
+    .player-section{
+        display:none;
+        margin-bottom:28px;
+    }
+
+    .player-section.is-active{
+        display:block;
+    }
+
+    .player-section[data-orientation="portrait"] .embed-note{
+        max-width:600px;
+    }
+
+    .player-section[data-orientation="landscape"] .embed-note{
+        max-width:1120px;
+    }
+
+    .recommendations-title{
+        margin:0 0 16px;
+        font-size:1.25rem;
+        color:#111827;
+    }
+
+    @media (max-width:700px){
+        .site-shell{
+            padding:16px;
+        }
+
+        .site-header,
+        .game-toolbar{
+            align-items:stretch;
+            flex-direction:column;
+        }
+
+        .home-button,
+        .back-button,
+        .buy-button{
+            width:100%;
+        }
+
+        .game-actions{
+            flex-direction:column;
+            width:100%;
+        }
+
+        .games-container{
+            grid-template-columns:1fr;
+        }
+
+        .game-card{
+            min-height:78px;
+        }
+    }
+</style>
+</head>
+
+<body>
+<main class="site-shell">
+    <header class="site-header">
+        <h1>Game Collection</h1>
+        <button class="home-button" type="button" hidden>All Games</button>
+    </header>
+
+    <section class="player-section" aria-label="Selected game" aria-live="polite">
+        <div class="game-toolbar">
+            <h2 class="game-title">Selected Game</h2>
+            <div class="game-actions">
+                <button class="buy-button" type="button">Buy Now</button>
+                <button class="back-button" type="button">Close Game</button>
+            </div>
+        </div>
+
+        <div class="game-frame-wrap">
+            <iframe
+                class="game-frame"
+                title="Game player"
+                allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write; accelerometer; gyroscope; screen-wake-lock"
+                allowfullscreen
+                loading="eager"
+                referrerpolicy="no-referrer-when-downgrade"
+                scrolling="no"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-orientation-lock allow-presentation allow-downloads allow-popups allow-popups-to-escape-sandbox allow-storage-access-by-user-activation allow-top-navigation-by-user-activation">
+            </iframe>
+            <div class="game-loading" aria-live="polite">
+                <div class="loading-content">
+                    <div class="loading-spinner" aria-hidden="true"></div>
+                    <p class="loading-title">Loading game...</p>
+                    <p class="loading-text">Preparing the embedded player.</p>
+                </div>
+            </div>
+            <div class="game-fallback" aria-live="polite">
+                <div class="fallback-content">
+                    <div class="fallback-thumbnail">Game</div>
+                    <p class="fallback-title">This game cannot be embedded by the provider.</p>
+                    <p class="fallback-text">You can still play it safely in a new browser tab.</p>
+                    <div class="fallback-actions">
+                        <button class="retry-game-button" type="button">Retry</button>
+                        <a class="play-game-button" href="#" target="_blank" rel="noopener noreferrer">Play Game</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p class="embed-note">
+            If a game stays blank, the external provider may be blocking iframe embedding.
+        </p>
+        <details class="game-diagnostics">
+            <summary>Diagnostics</summary>
+            <div class="diagnostics-grid">
+                <div><strong>URL:</strong> <span class="diagnostics-url">None</span></div>
+                <div><strong>Load status:</strong> <span class="diagnostics-status">Idle</span></div>
+                <div><strong>Error status:</strong> <span class="diagnostics-error">None</span></div>
+            </div>
+        </details>
+    </section>
+
+    <h2 class="recommendations-title">Recommended Games</h2>
+    <section class="games-container" aria-label="Game recommendations">
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/penalty_kicks" data-game-slug="penalty-kicks"><span>Penalty Kicks</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/goalkeeper_challenge" data-game-slug="goalkeeper-challenge"><span>Goalkeeper Challenge</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/crazy_freekick" data-game-slug="crazy-freekick"><span>Crazy Freekick</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/american_football_kicks" data-game-slug="american-football-kicks"><span>American Football Kicks</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/cricket_batter_challenge" data-game-slug="cricket-batter-challenge"><span>Cricket Batter Challenge</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/kickups" data-game-slug="kickups"><span>Kickups</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/flicking_soccer" data-game-slug="flicking-soccer"><span>Flicking Soccer</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/footgolf_evolution_c2" data-game-slug="footgolf-evolution"><span>Footgolf Evolution</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/cricket_fielder_challenge" data-game-slug="cricket-fielder-challenge"><span>Cricket Fielder Challenge</span></article>
+       <!--- <article class="game-card" tabindex="0" data-game-url="https://previews.customer.envatousercontent.com/files/362290295/index.html" data-game-slug="hit-em-run"><span>Hit Em Run</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://0.s3.envato.com/files/206814390/index.html" data-game-slug="quick-dice"><span>Quick Dice</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/jigsaw_deluxe/" data-game-slug="jigsaw-deluxe"><span>Jigsaw Deluxe</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/jumper_frog/" data-game-slug="jumper-frog"><span>Jumper Frog</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/connect_4/" data-game-slug="straight-4"><span>Straight 4</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://demonisblack.com/code/2016/draggablepuzzle/game/" data-game-slug="draggable-puzzle"><span>Draggable Puzzle</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/snakes_and_ladders/" data-game-slug="snakes-and-ladders"><span>Snakes and Ladders</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/goose_game/" data-game-slug="goose-game"><span>Goose Game</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://demonisblack.com/code/2018/spotthedifferences/game/" data-game-slug="spot-the-differences"><span>Spot the Differences</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://previews.customer.envatousercontent.com/files/209868741/index.html" data-game-slug="game-bundles"><span>Game Bundles</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/pacrat/" data-game-slug="pac-rat"><span>Pac-Rat</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://0.s3.envato.com/files/206815313/index.html" data-game-slug="candy-match"><span>Candy Match</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://0.s3.envato.com/files/206806639/index.html" data-game-slug="zombie-shooter"><span>Zombie Shooter</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://previews.customer.envatousercontent.com/files/339754884/index.html" data-game-slug="sea-world"><span>Sea World</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://0.s3.envato.com/files/206813013/index.html" data-game-slug="ninja-run"><span>Ninja Run</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://0.s3.envato.com/files/206816504/index.html" data-game-slug="jelly-match"><span>Jelly Match</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://previews.customer.envatousercontent.com/files/362301822/index.html" data-game-slug="space-purge"><span>Space Purge</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://previews.customer.envatousercontent.com/files/362302742/index.html" data-game-slug="zombie-buster"><span>Zombie Buster</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://bitwisecreative.com/codecanyon/mathpop/" data-game-slug="match-pop"><span>Match Pop</span></article>
+        <article class="game-card" tabindex="0" data-game-url="https://showcase.codethislab.com/games/sweety_memory/" data-game-slug="sweet-memory"><span>Sweet Memory</span></article>--->
+    </section>
+</main>
+
+<script>
+const gameList = document.querySelector(".games-container");
+const playerSection = document.querySelector(".player-section");
+const gameFrame = document.querySelector(".game-frame");
+const gameLoading = document.querySelector(".game-loading");
+const loadingTitle = document.querySelector(".loading-title");
+const loadingText = document.querySelector(".loading-text");
+const gameFallback = document.querySelector(".game-fallback");
+const fallbackThumbnail = document.querySelector(".fallback-thumbnail");
+const playGameButton = document.querySelector(".play-game-button");
+const retryGameButton = document.querySelector(".retry-game-button");
+const diagnosticsUrl = document.querySelector(".diagnostics-url");
+const diagnosticsStatus = document.querySelector(".diagnostics-status");
+const diagnosticsError = document.querySelector(".diagnostics-error");
+const gameTitle = document.querySelector(".game-title");
+const embedNote = document.querySelector(".embed-note");
+const homeButton = document.querySelector(".home-button");
+const backButton = document.querySelector(".back-button");
+const buyButton = document.querySelector(".buy-button");
+const defaultLandscapeSize = { width: 1280, height: 720 };
+const defaultPortraitSize = { width: 600, height: 900 };
+const gameDisplaySizes = {
+    "animal-word-for-kids": defaultPortraitSize,
+    "school-word-search": defaultPortraitSize,
+    "jewels-match": { width: 720, height: 960 },
+    "super-cowboy-run": defaultLandscapeSize,
+    "monsters-match-3": defaultPortraitSize,
+    "balloons-paradies": { width: 720, height: 960 },
+    "viking-escape": defaultLandscapeSize,
+    "skateboard-challenge": defaultLandscapeSize,
+    "christmas-match-3": defaultPortraitSize,
+    "hit-em-run": defaultLandscapeSize,
+    "quick-dice": defaultPortraitSize,
+    "jigsaw-deluxe": defaultLandscapeSize,
+    "jumper-frog": defaultLandscapeSize,
+    "straight-4": defaultLandscapeSize,
+    "draggable-puzzle": defaultLandscapeSize,
+    "snakes-and-ladders": defaultLandscapeSize,
+    "goose-game": defaultLandscapeSize,
+    "spot-the-differences": defaultLandscapeSize,
+    "game-bundles": defaultLandscapeSize,
+    "pac-rat": defaultLandscapeSize,
+    "candy-match": defaultPortraitSize,
+    "zombie-shooter": defaultLandscapeSize,
+    "sea-world": { width: 720, height: 960 },
+    "ninja-run": defaultLandscapeSize,
+    "jelly-match": defaultPortraitSize,
+    "space-purge": defaultLandscapeSize,
+    "zombie-buster": defaultLandscapeSize,
+    "match-pop": defaultPortraitSize,
+    "sweet-memory": defaultLandscapeSize,
+    "penalty-kicks": defaultLandscapeSize,
+    "goalkeeper-challenge": defaultLandscapeSize,
+    "crazy-freekick": defaultLandscapeSize,
+    "american-football-kicks": defaultLandscapeSize,
+    "cricket-batter-challenge": defaultLandscapeSize,
+    "kickups": defaultLandscapeSize,
+    "flicking-soccer": defaultLandscapeSize,
+    "footgolf-evolution": defaultLandscapeSize,
+    "cricket-fielder-challenge": defaultLandscapeSize
+};
+const games = Array.from(document.querySelectorAll(".game-card")).map((card) => {
+    const slug = normalizeSlug(card.dataset.gameSlug || card.textContent);
+
+    return {
+        title: card.textContent.trim(),
+        url: normalizeGameUrl(card.dataset.gameUrl),
+        slug,
+        width: gameDisplaySizes[slug]?.width || defaultLandscapeSize.width,
+        height: gameDisplaySizes[slug]?.height || defaultLandscapeSize.height,
+        card
+    };
+});
+
+const gameBySlug = new Map(games.map((game) => [game.slug, game]));
+const buyPagePath = "/buy";
+const iframeTimeoutMs = 10000;
+const providerRestrictedHostnames = [
+    "0.s3.envato.com",
+    "previews.customer.envatousercontent.com",
+    "bitwisecreative.com"
+];
+const iframeDebugPrefix = "[Game iframe]";
+let iframeLoadTimer;
+let activeGame = null;
+let activeLoadId = 0;
+
+// Change: normalize slugs so lookup, retry, sizing, and checkout paths do not depend on spaces or capital letters.
+function normalizeSlug(value){
+    return String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+}
+
+// Change: validate and canonicalize every URL before iframe assignment to avoid malformed src values.
+function normalizeGameUrl(value){
+    try{
+        return new URL(String(value || "").trim(), window.location.href).href;
+    }catch(error){
+        return "";
+    }
+}
+
+function getBuyPath(slug){
+    const path = window.location.pathname;
+    const basePath = path.endsWith(".html") ? path.slice(0, path.lastIndexOf("/")) || "/" : path.replace(/\/$/, "") || "/";
+    const buyPath = `${basePath === "/" ? "" : basePath}${buyPagePath}`;
+    return `${buyPath}?game=${encodeURIComponent(slug)}`;
+}
+
+// Change: all iframe events use one log helper so debugging is consistent in Chrome, Edge, Firefox, Android, and iPhone remote logs.
+function debugIframe(message, details = {}){
+    console.log(iframeDebugPrefix, message, details);
+}
+
+function setDiagnostics(url = "None", status = "Idle", error = "None"){
+    diagnosticsUrl.textContent = url || "None";
+    diagnosticsStatus.textContent = status;
+    diagnosticsError.textContent = error || "None";
+}
+
+function setPlayerMessage(message, isError = false){
+    embedNote.textContent = message;
+    embedNote.classList.toggle("is-error", isError);
+}
+
+function clearIframeLoadTimer(){
+    if(iframeLoadTimer){
+        window.clearTimeout(iframeLoadTimer);
+        iframeLoadTimer = null;
+    }
+}
+
+function setLoadingState(game, isLoading){
+    gameLoading.classList.toggle("is-active", isLoading);
+
+    if(game){
+        loadingTitle.textContent = `Loading ${game.title}...`;
+        loadingText.textContent = "Trying to open this game inside the page.";
+    }
+}
+
+function hideFallback(){
+    gameFallback.classList.remove("is-active");
+    playGameButton.removeAttribute("href");
+}
+
+function showFallback(game, reason, status = "Blocked"){
+    clearIframeLoadTimer();
+    gameFrame.classList.add("is-hidden");
+    gameFrame.removeAttribute("src");
+    setLoadingState(game, false);
+    fallbackThumbnail.textContent = game.title;
+    fallbackThumbnail.setAttribute("aria-label", `${game.title} thumbnail`);
+    playGameButton.href = game.url;
+    gameFallback.classList.add("is-active");
+    setDiagnostics(game.url, status, reason);
+    setPlayerMessage(getUserMessage(reason), true);
+    debugIframe("Switched to fallback mode.", {
+        title: game.title,
+        url: game.url,
+        status,
+        reason
+    });
+}
+
+function getUserMessage(reason){
+    const lowerReason = String(reason || "").toLowerCase();
+
+    if(lowerReason.includes("x-frame-options") || lowerReason.includes("frame-ancestors") || lowerReason.includes("security policy")){
+        return "This game cannot be embedded by the provider.";
+    }
+
+    if(lowerReason.includes("invalid")){
+        return "This game URL is invalid and cannot be loaded.";
+    }
+
+    if(lowerReason.includes("timeout")){
+        return "This game did not finish loading. The provider may be blocking iframe embedding or the network may be unavailable.";
+    }
+
+    return "This game could not be loaded inside the player.";
+}
+
+function getProviderRestrictionHint(game){
+    try{
+        const { hostname } = new URL(game.url);
+        return providerRestrictedHostnames.includes(hostname)
+            ? "This provider commonly blocks third-party iframe embedding."
+            : "";
+    }catch(error){
+        return "Invalid game URL.";
+    }
+}
+
+function validateGameUrl(game){
+    if(!game.url){
+        return "Invalid or empty game URL.";
+    }
+
+    let parsedUrl;
+
+    try{
+        parsedUrl = new URL(game.url);
+    }catch(error){
+        return "Invalid game URL.";
+    }
+
+    if(parsedUrl.protocol !== "https:"){
+        return "Invalid game URL. External games must use HTTPS to load safely inside an HTTPS page.";
+    }
+
+    return "";
+}
+
+// Change: cross-origin access failures are logged as expected browser security, not treated as iframe failure.
+function describeFrameAccess(game){
+    try{
+        const frameHref = gameFrame.contentWindow.location.href;
+        debugIframe("Iframe location is readable.", {
+            title: game.title,
+            frameHref
+        });
+    }catch(error){
+        debugIframe("Iframe is cross-origin, so direct inspection is blocked by the browser. This is normal for external games.", {
+            title: game.title,
+            url: game.url,
+            error: error.message
+        });
+    }
+}
+
+async function inspectProviderHeaders(game){
+    const controller = new AbortController();
+    const headerProbeTimer = window.setTimeout(() => {
+        controller.abort();
+    }, 2500);
+
+    try{
+        const response = await fetch(game.url, {
+            method: "HEAD",
+            mode: "cors",
+            cache: "no-store",
+            signal: controller.signal
+        });
+        const xFrameOptions = response.headers.get("x-frame-options");
+        const contentSecurityPolicy = response.headers.get("content-security-policy");
+
+        if(xFrameOptions){
+            debugIframe("X-Frame-Options detected. Browser may block iframe embedding.", {
+                title: game.title,
+                url: game.url,
+                xFrameOptions
+            });
+            return `X-Frame-Options detected: ${xFrameOptions}`;
+        }
+
+        if(contentSecurityPolicy && contentSecurityPolicy.toLowerCase().includes("frame-ancestors")){
+            debugIframe("CSP frame-ancestors detected. Browser may block iframe embedding.", {
+                title: game.title,
+                url: game.url,
+                contentSecurityPolicy
+            });
+            return "Content-Security-Policy frame-ancestors detected.";
+        }
+
+        return "";
+    }catch(error){
+        debugIframe("Header check was blocked by CORS or network policy; relying on iframe load events and timeout.", {
+            title: game.title,
+            url: game.url,
+            error: error.message
+        });
+        return "";
+    }finally{
+        window.clearTimeout(headerProbeTimer);
+    }
+}
+
+// Change: iframe listeners are registered per load attempt and removed on success, error, timeout, close, or retry.
+function loadIframe(game, loadId){
+    return new Promise((resolve, reject) => {
+        const finish = (result, payload) => {
+            gameFrame.removeEventListener("load", handleLoad);
+            gameFrame.removeEventListener("error", handleError);
+            clearIframeLoadTimer();
+
+            if(loadId !== activeLoadId){
+                return;
+            }
+
+            if(result === "resolve"){
+                resolve(payload);
+            }else{
+                reject(payload);
+            }
+        };
+
+        const handleLoad = () => {
+            debugIframe("Iframe load event fired.", {
+                title: game.title,
+                url: game.url
+            });
+
+            describeFrameAccess(game);
+            finish("resolve");
+        };
+
+        const handleError = () => {
+            debugIframe("Iframe error event fired.", {
+                title: game.title,
+                url: game.url
+            });
+            finish("reject", new Error("Iframe failed to load."));
+        };
+
+        gameFrame.addEventListener("load", handleLoad);
+        gameFrame.addEventListener("error", handleError);
+
+        iframeLoadTimer = window.setTimeout(() => {
+            debugIframe("Iframe timed out after 10 seconds. Treating it as blocked or unavailable.", {
+                title: game.title,
+                url: game.url,
+                timeoutMs: iframeTimeoutMs
+            });
+            finish("reject", new Error("Iframe load timeout."));
+        }, iframeTimeoutMs);
+
+        debugIframe("Iframe load started.", {
+            title: game.title,
+            url: game.url
+        });
+        setDiagnostics(game.url, "Loading", "None");
+        gameFrame.src = game.url;
+    });
+}
+
+function resizePlayer(game){
+    const width = Number(game.width) || defaultLandscapeSize.width;
+    const height = Number(game.height) || defaultLandscapeSize.height;
+    const isPortrait = height > width;
+
+    playerSection.style.setProperty("--game-width", `${width}px`);
+    playerSection.style.setProperty("--game-aspect-ratio", `${width} / ${height}`);
+    playerSection.dataset.orientation = isPortrait ? "portrait" : "landscape";
+}
+
+async function setGameView(game){
+    const loadId = activeLoadId + 1;
+    activeLoadId = loadId;
+    clearIframeLoadTimer();
+    activeGame = game;
+    resizePlayer(game);
+    gameTitle.textContent = game.title;
+    gameFrame.title = `${game.title} game player`;
+    gameFrame.classList.add("is-hidden");
+    gameFrame.removeAttribute("src");
+    hideFallback();
+    setLoadingState(game, true);
+    setPlayerMessage(`Loading ${game.title}...`);
+    buyButton.dataset.gameSlug = game.slug;
+    playerSection.classList.add("is-active");
+    homeButton.hidden = false;
+    playerSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    debugIframe("Starting iframe load attempt.", {
+        title: game.title,
+        url: game.url
+    });
+
+    const validationError = validateGameUrl(game);
+
+    if(validationError){
+        debugIframe("Invalid URL blocked before iframe assignment.", {
+            title: game.title,
+            url: game.url,
+            error: validationError
+        });
+        showFallback(game, validationError, "Invalid URL");
+        return;
+    }
+
+    const restrictionHint = getProviderRestrictionHint(game);
+
+    if(restrictionHint){
+        debugIframe("Provider restriction hint.", {
+            title: game.title,
+            url: game.url,
+            hint: restrictionHint
+        });
+        setDiagnostics(game.url, "Loading", restrictionHint);
+    }
+
+    try{
+        const headerRestriction = await inspectProviderHeaders(game);
+
+        if(headerRestriction){
+            throw new Error(headerRestriction);
+        }
+
+        await loadIframe(game, loadId);
+
+        if(loadId !== activeLoadId){
+            return;
+        }
+
+        setLoadingState(game, false);
+        gameFrame.classList.remove("is-hidden");
+        setPlayerMessage("Game loaded.");
+        setDiagnostics(game.url, "Loaded", restrictionHint || "None");
+        debugIframe("Iframe marked as playable.", {
+            title: game.title,
+            url: game.url
+        });
+    }catch(error){
+        if(loadId !== activeLoadId){
+            return;
+        }
+
+        debugIframe("Iframe load failed or was blocked.", {
+            title: game.title,
+            url: game.url,
+            error: error.message
+        });
+        const status = error.message.toLowerCase().includes("timeout")
+            ? "Timeout"
+            : error.message.toLowerCase().includes("failed")
+                ? "Network failure"
+                : "Blocked";
+        showFallback(game, error.message, status);
+    }
+}
+
+function closeGame(){
+    activeLoadId += 1;
+    clearIframeLoadTimer();
+    activeGame = null;
+    gameFrame.classList.add("is-hidden");
+    gameFrame.removeAttribute("src");
+    setLoadingState(null, false);
+    hideFallback();
+    playerSection.classList.remove("is-active");
+    homeButton.hidden = true;
+    setDiagnostics("None", "Idle", "None");
+    setPlayerMessage("If a game stays blank, the external provider may be blocking iframe embedding.");
+    gameList.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function openGame(slug){
+    const game = gameBySlug.get(slug);
+
+    if(!game){
+        return;
+    }
+
+    setGameView(game);
+}
+
+games.forEach((game) => {
+    game.card.addEventListener("click", () => openGame(game.slug));
+    game.card.addEventListener("keydown", (event) => {
+        if(event.target !== game.card){
+            return;
+        }
+
+        if(event.key === "Enter" || event.key === " "){
+            event.preventDefault();
+            openGame(game.slug);
+        }
+    });
+
+    const cardBuyButton = document.createElement("button");
+    cardBuyButton.className = "card-buy-button";
+    cardBuyButton.type = "button";
+    cardBuyButton.textContent = "Buy Now";
+    cardBuyButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        window.location.assign(getBuyPath(game.slug));
+    });
+    game.card.appendChild(cardBuyButton);
+});
+
+homeButton.addEventListener("click", closeGame);
+backButton.addEventListener("click", closeGame);
+retryGameButton.addEventListener("click", () => {
+    if(activeGame){
+        debugIframe("Retry requested.", {
+            title: activeGame.title,
+            url: activeGame.url
+        });
+        setGameView(activeGame);
+    }
+});
+buyButton.addEventListener("click", () => {
+    const slug = buyButton.dataset.gameSlug;
+
+    if(slug){
+        // Keep checkout/purchase navigation on your domain.
+        window.location.assign(getBuyPath(slug));
+    }
+});
+window.addEventListener("securitypolicyviolation", (event) => {
+    const reason = `Security policy violation: ${event.effectiveDirective || event.violatedDirective || "unknown directive"}`;
+
+    debugIframe("Security policy violation detected.", {
+        blockedURI: event.blockedURI,
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        originalPolicy: event.originalPolicy
+    });
+
+    if(activeGame && event.blockedURI && activeGame.url.includes(event.blockedURI)){
+        showFallback(activeGame, reason, "Blocked");
+    }
+});
+
+/*
+    Security and compatibility notes:
+    - The sandbox allows the browser features common HTML5 games need: scripts,
+      same-origin resource behavior, forms, modals, pointer lock, orientation lock,
+      presentation/fullscreen, downloads, popups, storage access, and only
+      user-activated top navigation.
+    - The iframe permissions policy allows gamepad, fullscreen, autoplay,
+      clipboard, motion sensors, and screen wake lock where browsers support them.
+    - The loader validates URLs before assigning iframe.src, adds one-time load and
+      error listeners per attempt, clears timers on every exit path, and falls back
+      after 10 seconds to prevent blank white screens.
+
+    A browser will refuse to embed an external game if that game's server sends
+    X-Frame-Options: DENY, X-Frame-Options: SAMEORIGIN, or a Content-Security-Policy
+    frame-ancestors directive that excludes this domain. That cannot be fixed in
+    client-side HTML, CSS, or JavaScript. The game provider must change their server
+    headers to allow your domain, for example:
+    Content-Security-Policy: frame-ancestors 'self' https://mywebsite.com;
+
+    JavaScript also cannot reliably read those headers from third-party servers
+    unless the provider exposes them through CORS, so this page combines header
+    probing, iframe events, known blocked-host checks, and a 10 second timeout.
+*/
+</script>
+
+</body>
+</html>
